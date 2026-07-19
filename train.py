@@ -16,6 +16,8 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.tree import DecisionTreeClassifier
 from sklearn.ensemble import RandomForestClassifier
 from xgboost import XGBClassifier
+import shap
+from sklearn.linear_model import LogisticRegression
 
 from sklearn.metrics import (
     accuracy_score,
@@ -462,60 +464,92 @@ except Exception as e:
 
 print("\nGenerating SHAP explanation...")
 
-try:
+# try:
 
-    import shap
+#     import shap
 
-    transformed_data = best_pipeline.named_steps[
-        "preprocessor"
-    ].transform(X_train)
+#     transformed_data = best_pipeline.named_steps[
+#         "preprocessor"
+#     ].transform(X_train)
 
-    classifier = best_pipeline.named_steps[
-        "classifier"
-    ]
+#     classifier = best_pipeline.named_steps[
+#         "classifier"
+#     ]
 
-    if hasattr(classifier, "feature_importances_"):
+#     if hasattr(classifier, "feature_importances_"):
 
-        explainer = shap.TreeExplainer(classifier)
+#         explainer = shap.TreeExplainer(classifier)
 
-        shap_values = explainer.shap_values(
-            transformed_data
-        )
+#         shap_values = explainer.shap_values(
+#             transformed_data
+#         )
 
-        plt.figure()
+#         plt.figure()
 
-        shap.summary_plot(
-            shap_values,
-            transformed_data,
-            feature_names=best_pipeline.named_steps[
-                "preprocessor"
-            ].get_feature_names_out(),
-            show=False
-        )
+#         shap.summary_plot(
+#             shap_values,
+#             transformed_data,
+#             feature_names=best_pipeline.named_steps[
+#                 "preprocessor"
+#             ].get_feature_names_out(),
+#             show=False
+#         )
 
-        plt.tight_layout()
+#         plt.tight_layout()
 
-        plt.savefig(
-            "outputs/shap_summary.png",
-            dpi=300
-        )
+#         plt.savefig(
+#             "outputs/shap_summary.png",
+#             dpi=300
+#         )
 
-        plt.close()
+#         plt.close()
 
-        joblib.dump(
-            explainer,
-            "models/shap_explainer.pkl"
-        )
+#         joblib.dump(
+#             explainer,
+#             "models/shap_explainer.pkl"
+#         )
 
-        print("SHAP summary saved.")
+#         print("SHAP summary saved.")
 
-    else:
+#     else:
 
-        print("SHAP skipped (model does not support TreeExplainer).")
+#         print("SHAP skipped (model does not support TreeExplainer).")
 
-except Exception as e:
+# except Exception as e:
 
-    print("SHAP skipped:", e)
+#     print("SHAP skipped:", e)
+
+transformed_data = best_pipeline.named_steps[
+    "preprocessor"
+].transform(X_train)
+
+classifier = best_pipeline.named_steps[
+    "classifier"
+]
+
+if isinstance(classifier, LogisticRegression):
+
+    explainer = shap.LinearExplainer(
+        classifier,
+        transformed_data
+    )
+
+elif hasattr(classifier, "feature_importances_"):
+
+    explainer = shap.TreeExplainer(classifier)
+
+else:
+
+    explainer = None
+
+if explainer is not None:
+
+    shap_values = explainer.shap_values(transformed_data)
+
+    joblib.dump(
+        explainer,
+        "models/shap_explainer.pkl"
+    )
 
 # =====================================================
 # SAVE COMPLETE PIPELINE
